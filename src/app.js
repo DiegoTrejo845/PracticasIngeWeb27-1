@@ -6,6 +6,7 @@ import { PRODUCTS } from './data/products.js';
 import { CatalogComponent } from './components/CatalogComponents.js';
 import { CartViewComponent } from './components/CartViewComponents.js';
 import { ModalComponent } from './components/ModalComponent.js';
+import { calcularResumen } from './utils/resumen.js';
 
 // Se ejecuta cuando el HTML ya cargó.
 document.addEventListener('DOMContentLoaded', () => {
@@ -129,7 +130,8 @@ emptyCartBtn.addEventListener('click', async () => {
   // US 4.3 (DUPT-16) — Compra exitosa.
   const onSuccess = async () => {
     // DUPT-47: el total se guarda antes de vaciar el carrito, porque después ya es 0.
-    const totalPagado = cart.getTotal().toFixed(2);
+    // DUPT-36: es el total con envío, el mismo que muestra el carrito.
+    const totalPagado = calcularResumen(cart).total.toFixed(2);
 
     // DUPT-48: vaciar el carrito y borrar la clave 'cart' del localStorage.
     // clear() deja guardado un arreglo vacío; removeItem borra la clave completa.
@@ -169,8 +171,8 @@ emptyCartBtn.addEventListener('click', async () => {
       return;
     }
 
-    // Obtener el total de la compra.
-    const total = cart.getTotal().toFixed(2);
+    // Obtener el total de la compra (DUPT-36: con envío, igual que en el carrito).
+    const total = calcularResumen(cart).total.toFixed(2);
 
     // Solicitar confirmación antes de continuar.
     const acepta = await modal.confirmar(
