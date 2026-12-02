@@ -291,6 +291,12 @@ button { font: inherit; cursor: pointer; }
   color: var(--principal, #7950A5);
 }
 
+/* DUPT-36: aviso de cuánto falta para el envío gratis */
+.resumen-aviso {
+  font-size: 0.9em;
+  color: var(--texto-secundario, #705B83);
+}
+
 .vacio {
   padding: 20px;
   border-radius: 10px;

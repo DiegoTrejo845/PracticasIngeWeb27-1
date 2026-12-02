@@ -2,6 +2,8 @@
 // US 3.1 — Vista detallada del carrito (DUPT-13, Sprint 2): subtotal por ítem, desglose con envío
 //          y mensaje de carrito vacío con botón para volver (DUPT-35 a DUPT-37).
 // El diseño de las filas viene de la ventana del carrito que hizo Yael.
+import { calcularResumen, ENVIO_GRATIS_DESDE } from '../utils/resumen.js';
+
 export class CartViewComponent {
   /**
    * @param {string} containerId  id del elemento donde se dibuja: 'cart-container'
@@ -29,6 +31,10 @@ export class CartViewComponent {
   `;
   return;
 }
+
+    // DUPT-36: subtotal, envío y total general (la regla está en utils/resumen.js)
+    const { subtotal, envio, total } = calcularResumen(this.cart);
+    const faltaParaGratis = ENVIO_GRATIS_DESDE - subtotal;
 
     // DUPT-31: una fila por producto
     // DUPT-32: botones - / + y eliminar; cada uno lleva su acción y el id del producto
@@ -66,9 +72,11 @@ export class CartViewComponent {
       </div>
 
       <div class="resumen">
-            <p>Subtotal de productos: $${this.cart.getTotal().toFixed(2)}</p>
-            <h3>Total de la compra: $${this.cart.getTotal().toFixed(2)}</h3>
-            </div>
+        <p>Subtotal de productos: $${subtotal.toFixed(2)}</p>
+        <p>Envío: ${envio === 0 ? 'Gratis' : `$${envio.toFixed(2)}`}</p>
+        ${envio > 0 ? `<p class="resumen-aviso">Te faltan $${faltaParaGratis.toFixed(2)} para el envío gratis.</p>` : ''}
+        <h3>Total de la compra: $${total.toFixed(2)}</h3>
+      </div>
     `;
 
     this.attachEvents();
