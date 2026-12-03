@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1796323620631,
+    "name": "Nuevo Usuario",
+    "email": "prueba@example.com",
+    "password": "73960b5f84af474c04f8c99b461a8440:fb40b318d4f7e2b4773fed4f81fcc3dc96f89759589c0f37ddae2fa19d3fbb48582c8f25faaa516d6a149d14b3f6a100b8ad57600e235dbad6dabe5a416284cb",
+    "role": "usuario",
+    "status": "activo",
+    "secretQuestion": "¿Cuál es el nombre de tu primera mascota?",
+    "secretAnswer": "664c74bd4fd074ba06d363e30814e6f7:0a3c5b0fe760f88ee194a7218282280fbea3e7c3d541e9516892faf230a14e4884bf7a8c7e93b13510620a608921fbcdbe91264526a3fd53ebe605bb7bdcd6d1"
+  },
+  {
+    "id": 1796327965348,
+    "name": "Prueba",
+    "email": "prueba2026@example.com",
+    "password": "6ee446b3466dbce70658f77e2c51489f:9846a2f0e28abe57cc2e63ecb8f625acec3dfbd9187468fee443302a8426d1d60b194f3804aaff739cc033383758ca7dcc141b22065a2a811fca9da8188f57da",
+    "role": "usuario",
+    "status": "activo"
+  }
+]

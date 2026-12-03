@@ -9,3 +9,5 @@ node_modules/
 # Configuración personal del editor (se comparte solo la lista de extensiones)
 .vscode/*
 !.vscode/extensions.json
+
+dist/
