@@ -1,5 +1,6 @@
 import './style.css';
 import { conectarSesion } from './sesion.js';
+import { conectarRecuperacion } from './recuperar.js';
 
 const API = 'http://localhost:3001/api/users';
 const app = document.querySelector('#app');
@@ -49,7 +50,78 @@ app.innerHTML = `
           </button>
         </form>
 
+        <!-- US-07 -->
+        <p class="enlaces">
+          <button type="button" class="btn-enlace" id="linkRecuperar">
+            ¿Olvidaste tu contraseña?
+          </button>
+        </p>
+
         <p class="nota">¿No tienes cuenta? Usa «Crear cuenta» en el menú.</p>
+      </div>
+    </section>
+
+    <!-- US-07: recuperar la contraseña con un código temporal -->
+    <section id="vistaRecuperar" class="vista oculto" data-vista="recuperar">
+      <div class="tarjeta">
+        <header class="encabezado">
+          <h2>Recuperar contraseña</h2>
+          <p id="recPaso">Paso 1 de 2: escribe el correo de tu cuenta.</p>
+        </header>
+
+        <form id="formCodigo">
+          <div class="grupo">
+            <label for="recEmail">Correo electrónico</label>
+            <input type="email" id="recEmail" name="email"
+              placeholder="ejemplo@correo.com" required />
+          </div>
+
+          <button type="submit" class="btn-principal" id="btnPedirCodigo">
+            Generar código
+          </button>
+        </form>
+
+        <form id="formCambio" class="oculto">
+          <div class="grupo">
+            <label for="recCodigo">Código temporal</label>
+            <input type="text" id="recCodigo" name="code" inputmode="numeric"
+              maxlength="6" autocomplete="one-time-code" required />
+            <small id="recVence"></small>
+          </div>
+
+          <div class="grupo">
+            <label for="recPassword">Contraseña nueva</label>
+            <div class="campo-contrasena">
+              <input type="password" id="recPassword" name="password"
+                placeholder="Mínimo 8 caracteres" required minlength="8" />
+              <button type="button" class="btn-ver" data-para="recPassword"
+                aria-pressed="false">Ver</button>
+            </div>
+          </div>
+
+          <div class="grupo">
+            <label for="recConfirm">Confirmar contraseña nueva</label>
+            <div class="campo-contrasena">
+              <input type="password" id="recConfirm" name="confirmPassword"
+                placeholder="Repite la contraseña nueva" required />
+              <button type="button" class="btn-ver" data-para="recConfirm"
+                aria-pressed="false">Ver</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-principal" id="btnCambiar">
+            Cambiar contraseña
+          </button>
+          <button type="button" class="btn-secundario btn-ancho" id="btnOtroCodigo">
+            Pedir otro código
+          </button>
+        </form>
+
+        <p class="enlaces">
+          <button type="button" class="btn-enlace" id="recVolver">
+            Volver a iniciar sesión
+          </button>
+        </p>
       </div>
     </section>
 
@@ -180,6 +252,9 @@ document.querySelectorAll('.btn-nav[data-vista]').forEach((boton) => {
 
 // US-06: inicio de sesión, «Ver / Ocultar» y la vista de la sesión (sesion.js)
 const sesion = conectarSesion({ API, $, mostrarModal, cambiarVista });
+
+// US-07: «¿Olvidaste tu contraseña?» con código temporal (recuperar.js)
+conectarRecuperacion({ API, $, mostrarModal, cambiarVista, irALogin: sesion.irALogin });
 
 // Al abrir la página: si hay una sesión viva se muestra; si no, el login.
 sesion.revisarAlCargar();
