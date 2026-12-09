@@ -31,4 +31,67 @@ router.post('/register', async (req, res) => {
     }
 });
 
+// Leer el token del encabezado Authorization: Bearer <token>.
+function readToken(req) {
+    const header = req.get('Authorization') || '';
+
+    return header.startsWith('Bearer ') ? header.slice(7) : '';
+}
+
+// US-06 (DUPT-83): iniciar sesión.
+router.post('/login', async (req, res) => {
+    try {
+        const result = await authService.login(req.body);
+
+        if (result.error) {
+            return res.status(result.status).json({
+                success: false,
+                message: result.error
+            });
+        }
+
+        return res.status(result.status).json({
+            success: true,
+            message: `Bienvenido, ${result.user.name}.`,
+            token: result.token,
+            user: result.user
+        });
+
+    } catch (error) {
+        console.error('Error al iniciar sesión:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Ocurrió un error interno al iniciar sesión.'
+        });
+    }
+});
+
+// US-06 (DUPT-83): consultar de quién es la sesión del token.
+router.get('/session', async (req, res) => {
+    try {
+        const result = await authService.currentUser(readToken(req));
+
+        if (result.error) {
+            return res.status(result.status).json({
+                success: false,
+                message: result.error
+            });
+        }
+
+        return res.status(result.status).json({
+            success: true,
+            user: result.user
+        });
+
+    } catch (error) {
+        console.error('Error al consultar la sesión:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Ocurrió un error interno al consultar la sesión.'
+        });
+    }
+});
+
 export default router;

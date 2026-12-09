@@ -1,4 +1,5 @@
 import './style.css';
+import { conectarSesion } from './sesion.js';
 
 const API = 'http://localhost:3001/api/users';
 const app = document.querySelector('#app');
@@ -12,10 +13,76 @@ app.innerHTML = `
     </header>
 
     <nav class="navegacion">
-      <button class="btn-nav activo" id="navRegistro" data-vista="registro">Crear cuenta</button>
+      <button class="btn-nav" id="navLogin" data-vista="login">Iniciar sesión</button>
+      <button class="btn-nav" id="navRegistro" data-vista="registro">Crear cuenta</button>
+      <!-- US-06: con sesión abierta se ven estos dos en lugar de los de arriba -->
+      <button class="btn-nav oculto" id="navSesion" data-vista="sesion">Mi sesión</button>
+      <button class="btn-nav oculto" id="navSalir" type="button">Cerrar sesión</button>
     </nav>
 
-    <section id="vistaRegistro" class="vista" data-vista="registro">
+    <!-- US-06: iniciar sesión -->
+    <section id="vistaLogin" class="vista" data-vista="login">
+      <div class="tarjeta">
+        <header class="encabezado">
+          <h2>Iniciar sesión</h2>
+        </header>
+
+        <form id="formLogin">
+          <div class="grupo">
+            <label for="loginEmail">Correo electrónico</label>
+            <input type="email" id="loginEmail" name="email"
+              placeholder="ejemplo@correo.com" required />
+          </div>
+
+          <div class="grupo">
+            <label for="loginPassword">Contraseña</label>
+            <div class="campo-contrasena">
+              <input type="password" id="loginPassword" name="password"
+                placeholder="Tu contraseña" required />
+              <button type="button" class="btn-ver" data-para="loginPassword"
+                aria-pressed="false">Ver</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-principal" id="btnLogin">
+            Entrar
+          </button>
+        </form>
+
+        <p class="nota">¿No tienes cuenta? Usa «Crear cuenta» en el menú.</p>
+      </div>
+    </section>
+
+    <!-- US-06: la sesión iniciada -->
+    <section id="vistaSesion" class="vista oculto" data-vista="sesion">
+      <div class="tarjeta">
+        <header class="encabezado">
+          <h2 id="sesionTitulo">Hola</h2>
+          <p>Iniciaste sesión correctamente.</p>
+        </header>
+
+        <dl class="datos-sesion">
+          <div>
+            <dt>Correo</dt>
+            <dd id="sesionCorreo"></dd>
+          </div>
+          <div>
+            <dt>Rol</dt>
+            <dd id="sesionRol"></dd>
+          </div>
+          <div>
+            <dt>Estado</dt>
+            <dd id="sesionEstado"></dd>
+          </div>
+        </dl>
+
+        <button type="button" class="btn-principal" id="btnCerrarSesion">
+          Cerrar sesión
+        </button>
+      </div>
+    </section>
+
+    <section id="vistaRegistro" class="vista oculto" data-vista="registro">
       <div class="tarjeta">
         <header class="encabezado">
           <h2>Crear cuenta</h2>
@@ -36,15 +103,23 @@ app.innerHTML = `
 
           <div class="grupo">
             <label for="password">Contraseña</label>
-            <input type="password" id="password" name="password"
-              placeholder="Mínimo 8 caracteres" required minlength="8" />
+            <div class="campo-contrasena">
+              <input type="password" id="password" name="password"
+                placeholder="Mínimo 8 caracteres" required minlength="8" />
+              <button type="button" class="btn-ver" data-para="password"
+                aria-pressed="false">Ver</button>
+            </div>
           </div>
 
           <div class="grupo">
             <label for="confirmPassword">Confirmar contraseña</label>
-            <input type="password" id="confirmPassword"
-              name="confirmPassword" placeholder="Repite tu contraseña"
-              required />
+            <div class="campo-contrasena">
+              <input type="password" id="confirmPassword"
+                name="confirmPassword" placeholder="Repite tu contraseña"
+                required />
+              <button type="button" class="btn-ver" data-para="confirmPassword"
+                aria-pressed="false">Ver</button>
+            </div>
           </div>
 
           <button type="submit" class="btn-principal" id="btnRegistro">
@@ -103,6 +178,12 @@ document.querySelectorAll('.btn-nav[data-vista]').forEach((boton) => {
   boton.addEventListener('click', () => cambiarVista(boton.dataset.vista));
 });
 
+// US-06: inicio de sesión, «Ver / Ocultar» y la vista de la sesión (sesion.js)
+const sesion = conectarSesion({ API, $, mostrarModal, cambiarVista });
+
+// Al abrir la página: si hay una sesión viva se muestra; si no, el login.
+sesion.revisarAlCargar();
+
 formRegistro.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -146,6 +227,7 @@ formRegistro.addEventListener('submit', async (event) => {
     if (response.status === 201 && result.success) {
       formRegistro.reset();
       mostrarModal('¡Registro exitoso!', result.message);
+      sesion.irALogin(email);   // US-06: al login con el correo ya escrito
     } else {
       mostrarModal('No se pudo completar el registro',
         result.message || 'Ocurrió un error al registrar.');
