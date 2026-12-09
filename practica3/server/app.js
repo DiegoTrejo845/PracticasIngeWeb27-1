@@ -1,31 +1,14 @@
-import express from 'express';
-import cors from 'cors';
+// Arranca el servidor. La aplicación (middlewares y rutas) se arma en createApp.js.
+import { createApp } from './createApp.js';
+import { userRepository } from './repositories/userRepository.js';
 
-import authRoutes from './routes/authRoutes.js';
-import userRoutes from './routes/userRoutes.js';
+const PORT = Number(process.env.PORT) || 3001;
 
-const app = express();
-const PORT = 3001;
-
-// Configuración de middleware.
-app.use(cors({
-    origin: 'http://localhost:5173'
-}));
-
-app.use(express.json());
-
-// Ruta principal.
-app.get('/', (req, res) => {
-    res.status(200).json({
-        message: 'Servidor de usuarios funcionando correctamente.'
-    });
-});
-
-// Conectar rutas.
-app.use('/api/users', userRoutes);
-app.use('/api/users', authRoutes);
+// DUPT-73: si data/users.json no existe, se crea con [] antes de arrancar.
+await userRepository.ensureFile();
 
 // Iniciar servidor.
-app.listen(PORT, () => {
+createApp().listen(PORT, () => {
     console.log(`Servidor funcionando en http://localhost:${PORT}`);
+    console.log(`Usuarios en ${userRepository.filePath()}`);
 });

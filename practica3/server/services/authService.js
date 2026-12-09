@@ -23,6 +23,11 @@ function verifyPassword(password, storedPassword) {
 
 // Validar los datos del registro.
 function validateRegistration(data) {
+    // DUPT-73: sin cuerpo o con algo que no es un objeto, 400 en lugar de un error 500.
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return 'Los datos enviados no son válidos.';
+    }
+
     const { name, email, password, confirmPassword } = data;
 
     if (!name || !email || !password || !confirmPassword) {
@@ -88,7 +93,15 @@ async function registerUser(data) {
         status: 'activo'
     };
 
-    await userRepository.create(newUser);
+    // DUPT-73: create regresa null si otro registro con el mismo correo entró primero.
+    const created = await userRepository.create(newUser);
+
+    if (!created) {
+        return {
+            error: 'Ya existe una cuenta registrada con ese correo.',
+            status: 409
+        };
+    }
 
     return {
         user: {

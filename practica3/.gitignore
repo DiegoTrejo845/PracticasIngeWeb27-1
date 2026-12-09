@@ -1,0 +1,9 @@
+# Se instalan con npm install: no se suben
+node_modules/
+dist/
+
+# El profesor pidió no subir package-lock.json (25 de noviembre): con package.json basta
+package-lock.json
+
+# Archivos temporales de la escritura atómica de users.json
+*.tmp
