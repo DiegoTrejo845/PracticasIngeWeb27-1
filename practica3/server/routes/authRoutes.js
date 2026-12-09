@@ -94,4 +94,61 @@ router.get('/session', async (req, res) => {
     }
 });
 
+// US-07 (DUPT-85), paso 1: correo → código temporal.
+router.post('/recovery/request', async (req, res) => {
+    try {
+        const result = await authService.requestResetCode(req.body);
+
+        if (result.error) {
+            return res.status(result.status).json({
+                success: false,
+                message: result.error
+            });
+        }
+
+        return res.status(result.status).json({
+            success: true,
+            message: 'Código temporal generado.',
+            code: result.code,
+            minutes: result.minutes,
+            expiresAt: result.expiresAt
+        });
+
+    } catch (error) {
+        console.error('Error al generar el código:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Ocurrió un error interno al generar el código.'
+        });
+    }
+});
+
+// US-07 (DUPT-85), paso 2: código + contraseña nueva.
+router.post('/recovery/reset', async (req, res) => {
+    try {
+        const result = await authService.resetPasswordWithCode(req.body);
+
+        if (result.error) {
+            return res.status(result.status).json({
+                success: false,
+                message: result.error
+            });
+        }
+
+        return res.status(result.status).json({
+            success: true,
+            message: 'Contraseña actualizada. Ya puedes iniciar sesión.'
+        });
+
+    } catch (error) {
+        console.error('Error al cambiar la contraseña:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Ocurrió un error interno al cambiar la contraseña.'
+        });
+    }
+});
+
 export default router;

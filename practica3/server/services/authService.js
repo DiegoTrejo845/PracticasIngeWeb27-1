@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
 import { userRepository } from '../repositories/userRepository.js';
 import { sessionService } from './sessionService.js';
 import { attemptLimiter } from './attemptLimiter.js';
@@ -207,11 +207,166 @@ async function currentUser(token) {
     };
 }
 
+// US-07 (DUPT-85): minutos que dura el código temporal. Se pueden cambiar con la variable
+// RESET_CODE_MINUTES para probar que vence sin esperar 15 minutos.
+function resetCodeMinutes() {
+    return Number(process.env.RESET_CODE_MINUTES) || 15;
+}
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CODE_REGEX = /^\d{6}$/;
+
+// US-07 (DUPT-85), paso 1: generar el código temporal de 6 dígitos.
+async function requestResetCode(data) {
+    if (!data || typeof data !== 'object' ||
+        typeof data.email !== 'string' ||
+        !EMAIL_REGEX.test(data.email.trim())) {
+        return {
+            error: 'Ingresa un correo electrónico válido.',
+            status: 400
+        };
+    }
+
+    const user = await userRepository.findByEmail(data.email.trim());
+
+    if (!user) {
+        return {
+            error: 'No hay una cuenta con este correo.',
+            status: 404
+        };
+    }
+
+    if (user.status !== 'activo') {
+        return {
+            error: 'Tu cuenta está inactiva.',
+            status: 403
+        };
+    }
+
+    // randomInt usa el generador seguro de Node (Math.random se puede predecir).
+    const code = String(randomInt(0, 1000000)).padStart(6, '0');
+    const minutes = resetCodeMinutes();
+    const expiresAt = new Date(Date.now() + minutes * 60 * 1000).toISOString();
+
+    // Se guarda solo el hash del código, igual que la contraseña.
+    // Pedir otro código reemplaza al anterior.
+    await userRepository.update(user.id, {
+        resetCodeHash: hashPassword(code),
+        resetCodeExpiresAt: expiresAt
+    });
+
+    // Como pidió el profesor, el código se regresa para mostrarlo en pantalla
+    // (en una aplicación real se mandaría por correo).
+    return {
+        code,
+        minutes,
+        expiresAt,
+        status: 200
+    };
+}
+
+// US-07 (DUPT-85), paso 2: con el código correcto y vigente se cambia la contraseña.
+async function resetPasswordWithCode(data) {
+    if (!data || typeof data !== 'object' ||
+        typeof data.email !== 'string' ||
+        typeof data.code !== 'string' ||
+        typeof data.password !== 'string' ||
+        typeof data.confirmPassword !== 'string') {
+        return {
+            error: 'Los datos enviados no son válidos.',
+            status: 400
+        };
+    }
+
+    const email = data.email.trim().toLowerCase();
+    const code = data.code.trim();
+
+    if (!CODE_REGEX.test(code)) {
+        return {
+            error: 'El código tiene 6 dígitos.',
+            status: 400
+        };
+    }
+
+    if (data.password.length < 8) {
+        return {
+            error: 'La contraseña debe tener al menos 8 caracteres.',
+            status: 400
+        };
+    }
+
+    if (data.password !== data.confirmPassword) {
+        return {
+            error: 'Las contraseñas no coinciden.',
+            status: 400
+        };
+    }
+
+    // 5 códigos equivocados con este correo: bloqueado 15 minutos.
+    const clave = `codigo:${email}`;
+    const minutos = attemptLimiter.minutesBlocked(clave);
+
+    if (minutos > 0) {
+        return {
+            error: `Demasiados intentos fallidos. Intenta de nuevo en ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'}.`,
+            status: 429
+        };
+    }
+
+    const user = await userRepository.findByEmail(email);
+
+    if (!user) {
+        return {
+            error: 'No hay una cuenta con este correo.',
+            status: 404
+        };
+    }
+
+    if (!user.resetCodeHash) {
+        return {
+            error: 'Primero solicita un código temporal.',
+            status: 400
+        };
+    }
+
+    if (Date.parse(user.resetCodeExpiresAt) < Date.now()) {
+        return {
+            error: 'El código ya venció. Solicita uno nuevo.',
+            status: 401
+        };
+    }
+
+    if (!verifyPassword(code, user.resetCodeHash)) {
+        attemptLimiter.registerFailure(clave);
+
+        return {
+            error: 'El código no es correcto.',
+            status: 401
+        };
+    }
+
+    // Contraseña nueva con hash. El código se borra (undefined no se escribe en el JSON):
+    // sirve una sola vez.
+    await userRepository.update(user.id, {
+        password: hashPassword(data.password),
+        resetCodeHash: undefined,
+        resetCodeExpiresAt: undefined
+    });
+
+    attemptLimiter.reset(clave);
+
+    return {
+        status: 200
+    };
+}
+
 export const authService = {
     hashPassword,
     verifyPassword,
     validateRegistration,
     registerUser,
     login,
-    currentUser
+    currentUser,
+    requestResetCode,
+    resetPasswordWithCode
 };
