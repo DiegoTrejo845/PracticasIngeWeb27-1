@@ -207,6 +207,22 @@ async function currentUser(token) {
     };
 }
 
+// US-08 (DUPT-87): cerrar sesión también en el servidor; el token ya no sirve.
+function logout(token) {
+    if (!token || !sessionService.findUserId(token)) {
+        return {
+            error: 'No hay una sesión abierta.',
+            status: 401
+        };
+    }
+
+    sessionService.remove(token);
+
+    return {
+        status: 200
+    };
+}
+
 // US-07 (DUPT-85): minutos que dura el código temporal. Se pueden cambiar con la variable
 // RESET_CODE_MINUTES para probar que vence sin esperar 15 minutos.
 function resetCodeMinutes() {
@@ -355,6 +371,10 @@ async function resetPasswordWithCode(data) {
 
     attemptLimiter.reset(clave);
 
+    // US-08 (DUPT-88): quien tenía la sesión abierta con la contraseña anterior
+    // (por ejemplo, alguien que la adivinó) ya no puede seguir dentro.
+    sessionService.removeAllForUser(user.id);
+
     return {
         status: 200
     };
@@ -367,6 +387,7 @@ export const authService = {
     registerUser,
     login,
     currentUser,
+    logout,
     requestResetCode,
     resetPasswordWithCode
 };

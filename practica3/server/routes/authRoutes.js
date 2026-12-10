@@ -94,6 +94,23 @@ router.get('/session', async (req, res) => {
     }
 });
 
+// US-08 (DUPT-87): cerrar sesión en el servidor.
+router.post('/logout', (req, res) => {
+    const result = authService.logout(readToken(req));
+
+    if (result.error) {
+        return res.status(result.status).json({
+            success: false,
+            message: result.error
+        });
+    }
+
+    return res.status(result.status).json({
+        success: true,
+        message: 'Sesión cerrada.'
+    });
+});
+
 // US-07 (DUPT-85), paso 1: correo → código temporal.
 router.post('/recovery/request', async (req, res) => {
     try {
