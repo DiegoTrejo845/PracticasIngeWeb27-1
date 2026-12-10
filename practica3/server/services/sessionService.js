@@ -36,7 +36,23 @@ function findUserId(token) {
     return sesion.userId;
 }
 
+// US-08 (DUPT-87): cerrar una sesión (al presionar «Cerrar sesión»).
+function remove(token) {
+    sesiones.delete(token);
+}
+
+// US-08 (DUPT-88): cerrar todas las sesiones de un usuario (cuando cambia su contraseña).
+function removeAllForUser(userId) {
+    for (const [token, sesion] of sesiones) {
+        if (sesion.userId === userId) {
+            sesiones.delete(token);
+        }
+    }
+}
+
 export const sessionService = {
     create,
-    findUserId
+    findUserId,
+    remove,
+    removeAllForUser
 };

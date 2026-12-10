@@ -56,8 +56,22 @@ export function conectarSesion({ API, $, mostrarModal, cambiarVista }) {
     cambiarVista('sesion');
   }
 
-  // Cerrar sesión. Por ahora solo se borra el token del navegador.
-  function cerrarSesion() {
+  // US-08 (DUPT-87): cerrar sesión en el servidor y en el navegador. Si el servidor no
+  // contesta, la sesión se borra igual en el navegador.
+  async function cerrarSesion() {
+    const token = sessionStorage.getItem('token');
+
+    if (token) {
+      try {
+        await fetch(`${API}/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      } catch (error) {
+        console.error('Error al cerrar la sesión en el servidor:', error);
+      }
+    }
+
     sessionStorage.removeItem('token');
     actualizarMenu(null);
     formLogin.reset();
