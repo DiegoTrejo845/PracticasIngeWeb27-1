@@ -91,8 +91,9 @@ async function registerUser(data) {
         name: data.name.trim(),
         email,
         password: hashPassword(data.password),
-        role: 'usuario',
-        status: 'activo'
+        role: 'operativo',   // el administrador se asigna a mano en el JSON
+        status: 'activo',
+        createdAt: new Date().toISOString()   // fecha de registro, para el tablero
     };
 
     // DUPT-73: create regresa null si otro registro con el mismo correo entró primero.
@@ -205,6 +206,16 @@ async function currentUser(token) {
         user: publicUser(user),
         status: 200
     };
+}
+
+// Tablero: la lista de usuarios para el administrador, sin hashes ni códigos.
+async function listUsers() {
+    const users = await userRepository.findAll();
+
+    return users.map(user => ({
+        ...publicUser(user),
+        createdAt: user.createdAt
+    }));
 }
 
 // US-08 (DUPT-87): cerrar sesión también en el servidor; el token ya no sirve.
@@ -387,6 +398,7 @@ export const authService = {
     registerUser,
     login,
     currentUser,
+    listUsers,
     logout,
     requestResetCode,
     resetPasswordWithCode

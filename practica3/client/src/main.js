@@ -1,6 +1,7 @@
 import './style.css';
 import { conectarSesion } from './sesion.js';
 import { conectarRecuperacion } from './recuperar.js';
+import { conectarTablero } from './tablero.js';
 
 const API = 'http://localhost:3001/api/users';
 const app = document.querySelector('#app');
@@ -18,6 +19,8 @@ app.innerHTML = `
       <button class="btn-nav" id="navRegistro" data-vista="registro">Crear cuenta</button>
       <!-- US-06: con sesión abierta se ven estos dos en lugar de los de arriba -->
       <button class="btn-nav oculto" id="navSesion" data-vista="sesion">Mi sesión</button>
+      <!-- Tablero: solo se ve con una sesión de administrador -->
+      <button class="btn-nav oculto" id="navUsuarios" data-vista="usuarios">Usuarios</button>
       <button class="btn-nav oculto" id="navSalir" type="button">Cerrar sesión</button>
     </nav>
 
@@ -154,6 +157,38 @@ app.innerHTML = `
       </div>
     </section>
 
+    <!-- Tablero: usuarios registrados, de solo lectura (solo el administrador) -->
+    <section id="vistaUsuarios" class="vista oculto" data-vista="usuarios">
+      <div class="tarjeta tarjeta-ancha">
+        <header class="encabezado">
+          <h2>Usuarios registrados</h2>
+          <p id="tableroTotal"></p>
+        </header>
+
+        <div class="grupo">
+          <label for="tableroBuscar">Buscar por nombre o correo</label>
+          <input type="search" id="tableroBuscar" placeholder="Escribe para filtrar" />
+        </div>
+
+        <div class="tabla-contenedor">
+          <table class="tabla-usuarios">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th>Registro</th>
+              </tr>
+            </thead>
+            <tbody id="tableroFilas"></tbody>
+          </table>
+        </div>
+
+        <p class="nota oculto" id="tableroVacio">No hay usuarios que coincidan.</p>
+      </div>
+    </section>
+
     <section id="vistaRegistro" class="vista oculto" data-vista="registro">
       <div class="tarjeta">
         <header class="encabezado">
@@ -255,6 +290,9 @@ const sesion = conectarSesion({ API, $, mostrarModal, cambiarVista });
 
 // US-07: «¿Olvidaste tu contraseña?» con código temporal (recuperar.js)
 conectarRecuperacion({ API, $, mostrarModal, cambiarVista, irALogin: sesion.irALogin });
+
+// Tablero de usuarios para el administrador (tablero.js)
+conectarTablero({ API, $, mostrarModal, cambiarVista });
 
 // Al abrir la página: si hay una sesión viva se muestra; si no, el login.
 sesion.revisarAlCargar();

@@ -1,5 +1,6 @@
 import express from 'express';
 import { authService } from '../services/authService.js';
+import { requireAuth, permitir, readToken } from '../middlewares/auth.js';
 
 const router = express.Router();
 
@@ -30,13 +31,6 @@ router.post('/register', async (req, res) => {
         });
     }
 });
-
-// Leer el token del encabezado Authorization: Bearer <token>.
-function readToken(req) {
-    const header = req.get('Authorization') || '';
-
-    return header.startsWith('Bearer ') ? header.slice(7) : '';
-}
 
 // US-06 (DUPT-83): iniciar sesión.
 router.post('/login', async (req, res) => {
@@ -90,6 +84,27 @@ router.get('/session', async (req, res) => {
         return res.status(500).json({
             success: false,
             message: 'Ocurrió un error interno al consultar la sesión.'
+        });
+    }
+});
+
+// Tablero: lista de usuarios. Ruta protegida: primero requireAuth (¿hay sesión?) y después
+// permitir (¿su rol puede usarla?). Si alguno no pasa, responde él y la ruta nunca se ejecuta.
+router.get('/', requireAuth, permitir('administrador'), async (req, res) => {
+    try {
+        const users = await authService.listUsers();
+
+        return res.status(200).json({
+            success: true,
+            users
+        });
+
+    } catch (error) {
+        console.error('Error al consultar los usuarios:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Ocurrió un error interno al consultar los usuarios.'
         });
     }
 });

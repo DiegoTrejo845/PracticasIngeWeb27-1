@@ -313,6 +313,44 @@ button {
   text-align: center;
 }
 
+/* Tablero de usuarios */
+
+.tarjeta-ancha {
+  max-width: 900px;
+}
+
+.tabla-contenedor {
+  overflow-x: auto;
+  border: 1px solid #eadde2;
+  border-radius: 10px;
+}
+
+.tabla-usuarios {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tabla-usuarios th,
+.tabla-usuarios td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #eadde2;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla-usuarios th {
+  background: #f8f1f4;
+  color: #751b3d;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tabla-usuarios tbody tr:last-child td {
+  border-bottom: none;
+}
+
 /* Ventana modal */
 
 .modal-fondo {
