@@ -33,11 +33,12 @@ export function conectarSesion({ API, $, mostrarModal, cambiarVista }) {
   }
 
   // Menú: con sesión se ven «Hola, nombre» y «Cerrar sesión»; sin sesión,
-  // «Iniciar sesión» y «Crear cuenta».
+  // «Iniciar sesión» y «Crear cuenta». «Usuarios» solo para el administrador.
   function actualizarMenu(user) {
     $('#navLogin').classList.toggle('oculto', Boolean(user));
     $('#navRegistro').classList.toggle('oculto', Boolean(user));
     $('#navSesion').classList.toggle('oculto', !user);
+    $('#navUsuarios').classList.toggle('oculto', user?.role !== 'administrador');
     $('#navSalir').classList.toggle('oculto', !user);
 
     if (user) {

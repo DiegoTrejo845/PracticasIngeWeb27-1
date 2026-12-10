@@ -7,3 +7,6 @@ package-lock.json
 
 # Archivos temporales de la escritura atómica de users.json
 *.tmp
+
+# Variables de entorno: se sube solo .env.example
+.env

@@ -80,7 +80,7 @@ test('registro: 201, guarda solo el hash y no regresa datos sensibles', async ()
     const ana = (await leerArchivo()).find((u) => u.email === 'ana@ejemplo.com');
 
     assert.match(ana.password, /^[0-9a-f]{32}:[0-9a-f]{128}$/);
-    assert.equal(ana.role, 'usuario');
+    assert.equal(ana.role, 'operativo');
     assert.equal(ana.status, 'activo');
     assert.ok(!(await fs.readFile(ARCHIVO, 'utf-8')).includes('Secreta123'));
 });
@@ -147,6 +147,29 @@ test('sesión y cierre de sesión en el servidor', async () => {
     assert.equal((await api('POST', '/api/users/logout', { token })).status, 200);
     assert.equal((await api('GET', '/api/users/session', { token })).status, 401);
     assert.equal((await api('POST', '/api/users/logout', { token })).status, 401);
+});
+
+test('tablero: 401 sin sesión, 403 para operativo y la lista sin hashes para administrador', async () => {
+    assert.equal((await api('GET', '/api/users')).status, 401);
+    assert.equal((await api('GET', '/api/users', { token: 'inventado' })).status, 401);
+
+    const operativo = (await iniciar('u8@ejemplo.com', 'Secreta123')).body.token;
+    const prohibido = await api('GET', '/api/users', { token: operativo });
+    assert.equal(prohibido.status, 403);
+    assert.match(prohibido.body.message, /operativo no tiene permiso/);
+
+    // El administrador se asigna a mano en el JSON, como dijo el profesor
+    const usuarios = await leerArchivo();
+    usuarios.find((u) => u.email === 'u9@ejemplo.com').role = 'administrador';
+    await fs.writeFile(ARCHIVO, JSON.stringify(usuarios, null, 2));
+
+    const admin = (await iniciar('u9@ejemplo.com', 'Secreta123')).body.token;
+    const lista = await api('GET', '/api/users', { token: admin });
+
+    assert.equal(lista.status, 200);
+    assert.ok(lista.body.users.length >= 20);
+    assert.ok(lista.body.users.every((u) => u.password === undefined && u.resetCodeHash === undefined));
+    assert.ok(lista.body.users.some((u) => u.role === 'administrador'));
 });
 
 test('5 intentos fallidos de login: bloqueo (429)', async () => {
